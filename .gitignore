@@ -1,5 +1,6 @@
 # Build output
 build/
+ak60_telemetry
 
 # CMake (if we move to CMake later)
 CMakeCache.txt
