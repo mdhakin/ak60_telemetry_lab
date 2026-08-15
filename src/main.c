@@ -1,4 +1,5 @@
 #include "ak60_telemetry.h"
+#include "udp_telemetry.h"
 
 #include <errno.h>
 #include <linux/can.h>
@@ -119,6 +120,11 @@ int main(int argc, char **argv)
     printf("Listening for motor IDs 3 and 4...\n");
     printf("Press Ctrl+C to stop.\n\n");
 
+    if (udp_telemetry_open("192.168.1.194", 5005) != 0)
+    {
+        fprintf(stderr, "Failed to open UDP telemetry\n");
+    }
+    uint32_t sequence = 0;
     while (keep_running)
     {
         struct can_frame frame;
@@ -186,11 +192,28 @@ int main(int argc, char **argv)
             telemetry.fault_code,
             ak60_fault_string(telemetry.fault_code));
 
+        UdpTelemetryPacket packet = {
+            .motor_id = telemetry.motor_id,
+            .sequence = sequence++,
+            .position = telemetry.position_rad,
+            .velocity = telemetry.velocity_rad_s,
+            .torque = telemetry.torque_nm,
+            .temperature = telemetry.temperature_c,
+            .fault = telemetry.fault_code
+        };
+
+        udp_telemetry_send(&packet);
+
         fflush(stdout);
     }
 
     printf("\nStopping telemetry monitor.\n");
 
     close(can_socket);
+    printf("\nStopping telemetry monitor.\n");
+
+    udp_telemetry_close();
+    close(can_socket);
+
     return EXIT_SUCCESS;
 }
